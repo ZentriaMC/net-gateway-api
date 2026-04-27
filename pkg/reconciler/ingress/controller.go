@@ -28,7 +28,7 @@ import (
 	networkcfg "knative.dev/networking/pkg/config"
 	endpointsinformer "knative.dev/pkg/client/injection/kube/informers/core/v1/endpoints"
 	podinformer "knative.dev/pkg/client/injection/kube/informers/core/v1/pod"
-	kubeinformerfactory "knative.dev/pkg/client/injection/kube/informers/factory"
+	serviceinformer "knative.dev/pkg/client/injection/kube/informers/core/v1/service"
 	"knative.dev/pkg/configmap"
 	"knative.dev/pkg/controller"
 	"knative.dev/pkg/logging"
@@ -61,8 +61,7 @@ func NewController(
 	gatewayInformer := gatewayinformer.Get(ctx)
 	endpointsInformer := endpointsinformer.Get(ctx)
 	podInformer := podinformer.Get(ctx)
-	kubeFactory := kubeinformerfactory.Get(ctx)
-	serviceInformer := kubeFactory.Core().V1().Services()
+	serviceInformer := serviceinformer.Get(ctx)
 
 	c := &Reconciler{
 		gwapiclient:          gwapiclient.Get(ctx),
