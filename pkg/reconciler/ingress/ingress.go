@@ -25,6 +25,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/util/sets"
+	corev1listers "k8s.io/client-go/listers/core/v1"
 
 	"knative.dev/net-gateway-api/pkg/reconciler/ingress/config"
 	"knative.dev/net-gateway-api/pkg/reconciler/ingress/resources"
@@ -61,6 +62,8 @@ type Reconciler struct {
 	referenceGrantLister gatewaylistersv1beta1.ReferenceGrantLister
 
 	gatewayLister gatewaylisters.GatewayLister
+
+	serviceLister corev1listers.ServiceLister
 }
 
 var _ ingressreconciler.Interface = (*Reconciler)(nil)
@@ -217,9 +220,19 @@ func (c *Reconciler) collectLBIngressStatus(ing *v1alpha1.Ingress, gwc config.Ga
 	// support multiple, this code must change to find out which Gateway is
 	// appropriate for the given Ingress
 	if gwc.Service != nil {
-		statuses = append(statuses, v1alpha1.LoadBalancerIngressStatus{
-			DomainInternal: network.GetServiceHostname(gwc.Service.Name, gwc.Service.Namespace),
-		})
+		svc, err := c.serviceLister.Services(gwc.Service.Namespace).Get(gwc.Service.Name)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get gateway service %s/%s: %w", gwc.Service.Namespace, gwc.Service.Name, err)
+		}
+		if svc.Spec.ClusterIP != "" && svc.Spec.ClusterIP != "None" {
+			statuses = append(statuses, v1alpha1.LoadBalancerIngressStatus{
+				IP: svc.Spec.ClusterIP,
+			})
+		} else {
+			statuses = append(statuses, v1alpha1.LoadBalancerIngressStatus{
+				DomainInternal: network.GetServiceHostname(gwc.Service.Name, gwc.Service.Namespace),
+			})
+		}
 	} else {
 		gw, err := c.gatewayLister.Gateways(gwc.Namespace).Get(gwc.Name)
 		if err != nil {

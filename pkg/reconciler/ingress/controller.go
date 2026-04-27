@@ -28,6 +28,7 @@ import (
 	networkcfg "knative.dev/networking/pkg/config"
 	endpointsinformer "knative.dev/pkg/client/injection/kube/informers/core/v1/endpoints"
 	podinformer "knative.dev/pkg/client/injection/kube/informers/core/v1/pod"
+	kubeinformerfactory "knative.dev/pkg/client/injection/kube/informers/factory"
 	"knative.dev/pkg/configmap"
 	"knative.dev/pkg/controller"
 	"knative.dev/pkg/logging"
@@ -60,12 +61,15 @@ func NewController(
 	gatewayInformer := gatewayinformer.Get(ctx)
 	endpointsInformer := endpointsinformer.Get(ctx)
 	podInformer := podinformer.Get(ctx)
+	kubeFactory := kubeinformerfactory.Get(ctx)
+	serviceInformer := kubeFactory.Core().V1().Services()
 
 	c := &Reconciler{
 		gwapiclient:          gwapiclient.Get(ctx),
 		httprouteLister:      httprouteInformer.Lister(),
 		referenceGrantLister: referenceGrantInformer.Lister(),
 		gatewayLister:        gatewayInformer.Lister(),
+		serviceLister:        serviceInformer.Lister(),
 	}
 
 	filterFunc := reconciler.AnnotationFilterFunc(networking.IngressClassAnnotationKey, gatewayAPIIngressClassName, false)
